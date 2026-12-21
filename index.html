@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161a">
+<title>Speeds & Feeds</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --ink: #16181d; --muted: #5d6470; --line: #dde1e7;
+    --accent: #c8102e; --accent-ink: #ffffff; --good: #1d7a46; --warn: #a15c00; --bad: #b42318;
+    --field: #f8f9fb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111317; --card: #1b1e24; --ink: #eceef2; --muted: #9aa2ae; --line: #2c3139;
+      --accent: #ff4d5e; --accent-ink: #111317; --good: #4cc38a; --warn: #f0a640; --bad: #ff6b6b; --field: #14171c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  header { padding: 18px 16px 6px; max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  nav { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  nav .tabs { display: flex; gap: 4px; max-width: 760px; margin: 0 auto; padding: 8px 12px; overflow-x: auto; }
+  nav button { flex: 1 0 auto; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600;
+    font-size: 15px; padding: 9px 12px; border-radius: 10px; cursor: pointer; }
+  nav button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  main { max-width: 760px; margin: 0 auto; padding: 14px 12px 40px; }
+  section[hidden] { display: none; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 16px; margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  input, select { width: 100%; font: inherit; font-size: 17px; padding: 10px 11px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--field); color: var(--ink); }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chips button { font: inherit; font-size: 14px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--field); color: var(--ink); cursor: pointer; }
+  .chips button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .stat { background: var(--field); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .stat .k { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .stat .v { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; margin-top: 2px; }
+  .stat .u { font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 3px; }
+  .stat.big .v { color: var(--accent); }
+  .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+  .flag { font-size: 14px; padding: 9px 11px; border-radius: 10px; margin-top: 10px; border: 1px solid var(--line); }
+  .flag .good, .flag.good { color: var(--good); } .flag .warn { color: var(--warn); } .flag .bad { color: var(--bad); font-weight: 600; }
+  .flag:empty { display: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; position: sticky; top: 0; background: var(--card); }
+  td.n, th.n { text-align: right; }
+  tr.click { cursor: pointer; } tr.click:hover td { background: var(--field); }
+  .sub { color: var(--muted); font-size: 12px; }
+  .tablewrap { overflow-x: auto; }
+  .row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+  .row > * { flex: 1 1 160px; }
+  footer { max-width: 760px; margin: 0 auto; padding: 0 16px 30px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Speeds &amp; Feeds</h1>
+  <p>Shop calculator for Haas mills &amp; lathes, with the numbers from my own programs.</p>
+</header>
+<nav><div class="tabs" role="tablist">
+  <button role="tab" data-tab="mill" aria-selected="true">Mill</button>
+  <button role="tab" data-tab="check" aria-selected="false">Check numbers</button>
+  <button role="tab" data-tab="lathe" aria-selected="false">Lathe</button>
+  <button role="tab" data-tab="mine" aria-selected="false">My tools</button>
+</div></nav>
+
+<main>
+<!-- MILL -->
+<section id="mill">
+  <div class="card">
+    <h2>Tool &amp; material</h2>
+    <div class="grid">
+      <div><label for="m-mat">Material</label><select id="m-mat"></select></div>
+      <div><label for="m-type">Tool</label>
+        <select id="m-type">
+          <option value="endmill">Carbide endmill</option>
+          <option value="drill">Drill (HSS)</option>
+        </select></div>
+      <div><label for="m-dia">Diameter (in)</label><input id="m-dia" inputmode="decimal" value="0.25"></div>
+      <div id="m-fl-wrap"><label for="m-fl">Flutes</label><input id="m-fl" inputmode="numeric" value="3"></div>
+      <div><label for="m-max">Machine max RPM</label><input id="m-max" inputmode="numeric" value="12000"></div>
+    </div>
+    <div class="chips" id="m-chips"></div>
+  </div>
+  <div class="card">
+    <h2>Starting point</h2>
+    <div class="results" id="m-out"></div>
+    <div class="flag" id="m-flag"></div>
+    <p class="note" id="m-basis"></p>
+  </div>
+  <div class="card">
+    <h2>What my programs used</h2>
+    <div id="m-mine"></div>
+  </div>
+</section>
+
+<!-- CHECK -->
+<section id="check" hidden>
+  <div class="card">
+    <h2>Check a program's numbers</h2>
+    <div class="grid">
+      <div><label for="c-mat">Material</label><select id="c-mat"></select></div>
+      <div><label for="c-dia">Diameter (in)</label><input id="c-dia" inputmode="decimal" value="0.25"></div>
+      <div><label for="c-fl">Flutes</label><input id="c-fl" inputmode="numeric" value="3"></div>
+      <div><label for="c-rpm">RPM (S)</label><input id="c-rpm" inputmode="numeric" value="8000"></div>
+      <div><label for="c-ipm">Feed (F, IPM)</label><input id="c-ipm" inputmode="decimal" value="40"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="results" id="c-out"></div>
+    <div class="flag" id="c-flag"></div>
+    <p class="note">Ranges are general starting points for carbide endmills, not limits. Rigidity, stickout, and depth of cut matter.</p>
+  </div>
+</section>
+
+<!-- LATHE -->
+<section id="lathe" hidden>
+  <div class="card">
+    <h2>Turning (carbide insert)</h2>
+    <div class="grid">
+      <div><label for="l-mat">Material</label><select id="l-mat"></select></div>
+      <div><label for="l-op">Operation</label>
+        <select id="l-op"><option value="rough">Rough</option><option value="finish">Finish</option></select></div>
+      <div><label for="l-sfm">SFM (G96)</label><input id="l-sfm" inputmode="numeric"></div>
+      <div><label for="l-dia">Part diameter (in)</label><input id="l-dia" inputmode="decimal" value="1.0"></div>
+      <div><label for="l-max">Max RPM (G50)</label><input id="l-max" inputmode="numeric" value="3000"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="results" id="l-out"></div>
+    <div class="flag" id="l-flag"></div>
+    <p class="note">In G96 the control changes RPM as the diameter changes. This shows the RPM at the diameter you enter. G50 caps it near center.</p>
+  </div>
+</section>
+
+<!-- MY TOOLS -->
+<section id="mine" hidden>
+  <div class="card">
+    <div class="row">
+      <div><label for="t-q">Search</label><input id="t-q" placeholder="1/4 flat, drill, brass, lesson 3…"></div>
+      <div style="flex:0 1 160px"><label for="t-m">Machine</label>
+        <select id="t-m"><option value="mill">Mill</option><option value="lathe">Lathe</option></select></div>
+    </div>
+    <p class="note">From my posted NC programs (Haas, CCET 4690). Tap a mill row to load it into the calculator.</p>
+  </div>
+  <div class="card tablewrap" id="t-table"></div>
+</section>
+</main>
+<footer>Starting values only. Always check against the tool maker's chart and listen to the cut. Values in "My tools" are as programmed, not what the control was overridden to unless noted.</footer>
+
+<script src="tools.js"></script>
+<script>
+// ---------- reference data (starting points) ----------
+const MATS = {
+  "6061 Aluminum":  { sfm: 800, range: [600, 1100], ipt: 1.0, drillSfm: 250, drillIpr: 1.0, latheSfm: 800, latheFeed: [0.008, 0.004] },
+  "Brass":          { sfm: 600, range: [400, 900],  ipt: 0.8, drillSfm: 200, drillIpr: 0.9, latheSfm: 600, latheFeed: [0.008, 0.004] },
+  "Machinable wax": { sfm: 800, range: [500, 1200], ipt: 1.2, drillSfm: 300, drillIpr: 1.2, latheSfm: 600, latheFeed: [0.010, 0.005] },
+  "Delrin / plastic": { sfm: 800, range: [500, 1200], ipt: 1.2, drillSfm: 250, drillIpr: 1.2, latheSfm: 600, latheFeed: [0.010, 0.005] },
+  "Mild steel (1018)": { sfm: 350, range: [250, 500], ipt: 0.5, drillSfm: 90, drillIpr: 0.7, latheSfm: 500, latheFeed: [0.010, 0.005] },
+  "Stainless (304)":  { sfm: 250, range: [150, 350], ipt: 0.4, drillSfm: 50, drillIpr: 0.5, latheSfm: 350, latheFeed: [0.008, 0.004] }
+};
+// aluminum chip load per tooth by endmill diameter (in → IPT)
+const IPT_AL = [[0.0625,.0006],[0.125,.0012],[0.1875,.0016],[0.25,.002],[0.375,.003],[0.5,.004],[0.75,.005],[1,.006],[3,.006]];
+const DIAS = [["1/8",.125],["3/16",.1875],["1/4",.25],["5/16",.3125],["3/8",.375],["1/2",.5],["5/8",.625],["3/4",.75],["1",1]];
+
+const $ = id => document.getElementById(id);
+const num = v => { v = String(v).trim(); if (/^\d+\s*\/\s*\d+$/.test(v)) { const [a,b] = v.split('/'); return +a / +b; } return parseFloat(v); };
+const fmt = (v, d) => isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+const stat = (k, v, u, big) => `<div class="stat${big ? ' big' : ''}"><div class="k">${k}</div><div class="v">${v}<span class="u">${u}</span></div></div>`;
+function interp(tbl, x) { if (x <= tbl[0][0]) return tbl[0][1];
+  for (let i = 1; i < tbl.length; i++) if (x <= tbl[i][0]) { const [x0,y0] = tbl[i-1], [x1,y1] = tbl[i]; return y0 + (y1-y0) * (x-x0)/(x1-x0); }
+  return tbl[tbl.length-1][1]; }
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- persistence ----------
+const KEEP = ['m-mat','m-type','m-dia','m-fl','m-max','c-mat','l-mat','l-max'];
+function load() { try { const s = JSON.parse(localStorage.getItem('sf') || '{}'); KEEP.forEach(id => { if (s[id] != null) $(id).value = s[id]; }); } catch {} }
+function save() { const s = {}; KEEP.forEach(id => s[id] = $(id).value); localStorage.setItem('sf', JSON.stringify(s)); }
+
+// ---------- setup ----------
+for (const id of ['m-mat','c-mat','l-mat']) $(id).innerHTML = Object.keys(MATS).map(m => `<option>${m}</option>`).join('');
+$('m-chips').innerHTML = DIAS.map(([l,v]) => `<button data-d="${v}">${l}"</button>`).join('');
+$('m-chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('m-dia').value = b.dataset.d; mill(); });
+
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== b.dataset.tab);
+}));
+
+// ---------- mill ----------
+function mill() {
+  const m = MATS[$('m-mat').value], type = $('m-type').value, d = num($('m-dia').value), fl = num($('m-fl').value), max = num($('m-max').value) || Infinity;
+  $('m-fl-wrap').style.display = type === 'drill' ? 'none' : '';
+  document.querySelectorAll('#m-chips button').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.d - d) < 1e-4));
+  let out = '', flag = '', basis = '';
+  if (!(d > 0)) { $('m-out').innerHTML = ''; $('m-flag').textContent = 'Enter a diameter.'; return; }
+  if (type === 'endmill') {
+    const ipt = interp(IPT_AL, d) * m.ipt, want = m.sfm * 12 / (Math.PI * d), rpm = Math.min(want, max);
+    const ipm = rpm * ipt * (fl || 0), sfm = Math.PI * d * rpm / 12;
+    out = stat('RPM', fmt(rpm,0), '', true) + stat('Feed', fmt(ipm,1), 'IPM', true) + stat('Chip load', fmt(ipt,4), 'IPT') + stat('SFM', fmt(sfm,0), '');
+    if (want > max) flag = `<span class="warn">Capped at your ${fmt(max,0)} RPM max (wanted ${fmt(want,0)}). Feed is figured from the capped RPM so the chip load stays right.</span>`;
+    basis = `Based on ${m.sfm} SFM and ${fmt(ipt,4)}" per tooth for a ${d}" carbide endmill in ${$('m-mat').value.toLowerCase()}. Plunge/ramp at about half the feed.`;
+  } else {
+    const ipr = Math.max(0.001, d * 0.018 * m.drillIpr), want = m.drillSfm * 12 / (Math.PI * d), rpm = Math.min(want, max);
+    out = stat('RPM', fmt(rpm,0), '', true) + stat('Feed', fmt(rpm*ipr,1), 'IPM', true) + stat('Feed / rev', fmt(ipr,4), 'IPR') + stat('Peck (Q)', fmt(d*1,3), 'in');
+    if (want > max) flag = `<span class="warn">Capped at your ${fmt(max,0)} RPM max.</span>`;
+    basis = `HSS drill at ${m.drillSfm} SFM, about ${fmt(ipr,4)} IPR. Peck about 1× diameter for deep holes (G83); spot drill first.`;
+  }
+  $('m-out').innerHTML = out; $('m-flag').innerHTML = flag; $('m-basis').textContent = basis;
+  mine(d, type);
+  save();
+}
+function mine(d, type) {
+  const rows = MY_TOOLS.mill.filter(r => r.dia && Math.abs(r.dia - d) < 1e-3 && (type === 'drill' ? /drill/i.test(r.type) && !/spot|center/i.test(r.type) : /endmill/i.test(r.type)));
+  if (!rows.length) { $('m-mine').innerHTML = `<p class="note" style="margin:0">None of my programs use a ${d}" ${type === 'drill' ? 'drill' : 'endmill'} yet.</p>`; return; }
+  $('m-mine').innerHTML = `<div class="tablewrap"><table><tr><th>Tool</th><th class="n">RPM</th><th class="n">IPM</th><th class="n">IPT</th><th class="n">SFM</th></tr>` +
+    rows.map(r => { const ipt = r.ipm && r.fl ? r.ipm / (r.rpm * r.fl) : NaN;
+      return `<tr><td>${esc(r.desc)}<div class="sub">${esc(r.file)} · ${esc(r.mat)}${r.note ? ' · ' + esc(r.note) : ''}</div></td><td class="n">${fmt(r.rpm,0)}</td><td class="n">${r.ipm ? fmt(r.ipm,1) : '—'}</td><td class="n">${fmt(ipt,4)}</td><td class="n">${fmt(Math.PI*r.dia*r.rpm/12,0)}</td></tr>`; }).join('') + `</table></div>`;
+}
+
+// ---------- check ----------
+function check() {
+  const m = MATS[$('c-mat').value], d = num($('c-dia').value), fl = num($('c-fl').value), rpm = num($('c-rpm').value), ipm = num($('c-ipm').value);
+  const sfm = Math.PI * d * rpm / 12, ipt = ipm / (rpm * fl), target = interp(IPT_AL, d) * m.ipt;
+  $('c-out').innerHTML = stat('SFM', fmt(sfm,0), '', true) + stat('Chip load', fmt(ipt,4), 'IPT', true) + stat('Suggested IPT', fmt(target,4), '');
+  const f = [];
+  if (isFinite(sfm)) {
+    if (sfm < m.range[0]) f.push(['warn', `SFM is low for ${$('c-mat').value.toLowerCase()} (typical ${m.range[0]}–${m.range[1]}). Could run faster, or it's a default from the stock setting.`]);
+    else if (sfm > m.range[1]) f.push(['bad', `SFM is above the usual ${m.range[0]}–${m.range[1]} range. Check the tool maker's chart.`]);
+    else f.push(['good', `SFM is in the normal range (${m.range[0]}–${m.range[1]}).`]);
+  }
+  if (isFinite(ipt)) {
+    if (ipt < target * 0.4) f.push(['warn', `Chip load is light (under 40% of ${fmt(target,4)}). Light chip load can rub and wear the tool.`]);
+    else if (ipt > target * 2) f.push(['bad', `Chip load is heavy (over 2× ${fmt(target,4)}). Check the feed, a decimal slip, or the flute count.`]);
+    else f.push(['good', 'Chip load looks reasonable.']);
+  }
+  $('c-flag').innerHTML = f.map(([c,t]) => `<div class="${c}">${t}</div>`).join('');
+}
+
+// ---------- lathe ----------
+let lastLatheMat = null;
+function lathe() {
+  const name = $('l-mat').value, m = MATS[name];
+  if (name !== lastLatheMat) { $('l-sfm').value = m.latheSfm; lastLatheMat = name; }
+  const sfm = num($('l-sfm').value), d = num($('l-dia').value), max = num($('l-max').value) || Infinity;
+  const want = sfm * 12 / (Math.PI * d), rpm = Math.min(want, max), ipr = $('l-op').value === 'rough' ? m.latheFeed[0] : m.latheFeed[1];
+  $('l-out').innerHTML = stat('RPM at Ø' + (d || '—'), fmt(rpm,0), '', true) + stat('Feed', fmt(ipr,4), 'IPR', true) + stat('Feed', fmt(rpm*ipr,1), 'IPM');
+  $('l-flag').innerHTML = want > max ? `<span class="warn">G50 limits it to ${fmt(max,0)} RPM here (would be ${fmt(want,0)}).</span>` : '';
+  save();
+}
+
+// ---------- my tools ----------
+function table() {
+  const q = $('t-q').value.toLowerCase().trim(), kind = $('t-m').value;
+  const match = r => !q || Object.values(r).join(' ').toLowerCase().includes(q);
+  let h;
+  if (kind === 'mill') {
+    const rows = MY_TOOLS.mill.filter(match);
+    h = `<table><tr><th>Tool</th><th class="n">Ø</th><th class="n">Fl</th><th class="n">RPM</th><th class="n">IPM</th><th class="n">SFM</th><th class="n">IPT</th></tr>` +
+      rows.map((r) => `<tr class="click" data-i="${MY_TOOLS.mill.indexOf(r)}"><td>T${esc(r.t)} ${esc(r.desc)}<div class="sub">${esc(r.file)} · ${esc(r.mat)}${r.note ? ' · ' + esc(r.note) : ''}</div></td>
+        <td class="n">${r.dia ?? '—'}</td><td class="n">${r.fl ?? '—'}</td><td class="n">${fmt(r.rpm,0)}</td><td class="n">${r.ipm ? fmt(r.ipm,1) : '—'}</td>
+        <td class="n">${r.dia ? fmt(Math.PI*r.dia*r.rpm/12,0) : '—'}</td><td class="n">${r.ipm && r.fl ? fmt(r.ipm/(r.rpm*r.fl),4) : '—'}</td></tr>`).join('') + `</table>`;
+  } else {
+    const rows = MY_TOOLS.lathe.filter(match);
+    h = `<table><tr><th>Tool</th><th>Mode</th><th class="n">SFM</th><th class="n">Max RPM</th><th class="n">Feed</th><th class="n">DOC</th></tr>` +
+      rows.map(r => `<tr><td>T${esc(r.t)} ${esc(r.desc)}${r.insert ? ' <span class="sub">' + esc(r.insert) + '</span>' : ''}<div class="sub">${esc(r.file)} · ${esc(r.mat)}</div></td>
+        <td>${esc(r.mode || '')}</td><td class="n">${r.sfm ? fmt(r.sfm,0) : '—'}</td><td class="n">${r.maxrpm ? fmt(r.maxrpm,0) : (r.rpm ? fmt(r.rpm,0) : '—')}</td>
+        <td class="n">${r.feed != null ? r.feed + ' ' + esc(r.units || '') : '—'}</td><td class="n">${r.doc ?? '—'}</td></tr>`).join('') + `</table>`;
+  }
+  $('t-table').innerHTML = h || '<p class="note">No matches.</p>';
+}
+$('t-table').addEventListener('click', e => {
+  const tr = e.target.closest('tr.click'); if (!tr) return;
+  const r = MY_TOOLS.mill[+tr.dataset.i];
+  if (MATS[r.mat]) $('m-mat').value = r.mat;
+  $('m-type').value = /drill/i.test(r.type) && !/spot|center/i.test(r.type) ? 'drill' : 'endmill';
+  $('m-dia').value = r.dia; if (r.fl) $('m-fl').value = r.fl;
+  document.querySelector('nav button[data-tab="mill"]').click(); mill(); window.scrollTo(0, 0);
+});
+
+// ---------- wire up ----------
+load();
+['m-mat','m-type','m-dia','m-fl','m-max'].forEach(id => $(id).addEventListener('input', mill));
+['c-mat','c-dia','c-fl','c-rpm','c-ipm'].forEach(id => $(id).addEventListener('input', check));
+['l-mat','l-op','l-sfm','l-dia','l-max'].forEach(id => $(id).addEventListener('input', lathe));
+['t-q','t-m'].forEach(id => $(id).addEventListener('input', table));
+mill(); check(); lathe(); table();
+</script>
+</body>
+</html>
